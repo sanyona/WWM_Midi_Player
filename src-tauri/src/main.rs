@@ -3375,7 +3375,10 @@ async fn simulate_midi_note(
     let total_transpose = (octave_shift as i32 * 12) + (live_transpose as i32);
 
     // Map note to key
-    let key = midi_input::map_note_to_key(midi_note as i32, total_transpose, note_mode, key_mode);
+    let key = midi_input::map_note_to_key(midi_note as i32, total_transpose, note_mode, key_mode, 
+    21,   // Default min for live input
+    108,  // Default max for live input
+    );
 
     // Get note name
     let note_names = [

@@ -259,6 +259,8 @@ fn handle_midi_message(
             total_transpose,
             NoteMode::Closest,
             current_key_mode,
+            21,   // Default min for live input
+            108,  // Default max for live input
         );
 
         // Press the key
@@ -293,6 +295,8 @@ pub fn map_note_to_key(
     transpose: i32,
     note_mode: NoteMode,
     key_mode: KeyMode,
+    input_min: i32,  // NEW
+    input_max: i32,  // NEW
 ) -> String {
     match key_mode {
         KeyMode::Keys36 => match note_mode {
@@ -305,6 +309,7 @@ pub fn map_note_to_key(
             NoteMode::Python => note_to_key_python(note, transpose),
             NoteMode::Wide => note_to_key_36_wide(note, transpose),
             NoteMode::Sharps => note_to_key_36_sharps(note, transpose),
+            NoteMode::Compress => note_to_key_compress(note, transpose, input_min, input_max),
         },
         KeyMode::Keys21 => {
             match note_mode {
@@ -317,6 +322,7 @@ pub fn map_note_to_key(
                 NoteMode::Python => note_to_key_python(note, transpose),
                 NoteMode::Wide => note_to_key_wide(note, transpose),
                 NoteMode::Sharps => note_to_key(note, transpose), // Falls back to Closest in 21-key
+                NoteMode::Compress => note_to_key_compress(note, transpose, input_min, input_max),
             }
         }
     }
@@ -696,4 +702,39 @@ fn note_to_key_36_sharps(note: i32, transpose: i32) -> String {
     let semitone = ((target % 12) + 12) % 12;
     let octave = get_octave_36(target);
     semitone_to_key_36(semitone, octave)
+}
+
+
+
+/// Compress mode - normalize input range to 3-octave output range
+/// Analyzes the song's actual note range and maps it proportionally to C3-B5
+fn note_to_key_compress(note: i32, transpose: i32, input_min: i32, input_max: i32) -> String {
+    let target = note + transpose;
+    
+    // Output range: C3 (48) to B5 (83) = 36 semitones
+    const OUTPUT_MIN: i32 = 48;
+    const OUTPUT_MAX: i32 = 83;
+    const OUTPUT_RANGE: i32 = OUTPUT_MAX - OUTPUT_MIN;
+    
+    // Clamp input to prevent division issues
+    let input_range = (input_max - input_min).max(1);
+    
+    // Normalize: (note - input_min) / input_range
+    let normalized = ((target - input_min) as f32 / input_range as f32).clamp(0.0, 1.0);
+    // Map to output: output_min + normalized * output_range
+    let mapped = OUTPUT_MIN + (normalized * OUTPUT_RANGE as f32).round() as i32;
+    let clamped = mapped.clamp(OUTPUT_MIN, OUTPUT_MAX);
+    
+    // Get semitone and octave for 36-key mode
+    let semitone = ((clamped % 12) + 12) % 12;
+    let octave = get_octave_36(clamped);
+    
+    // Use 36-key mapping for full chromatic support
+    semitone_to_key_36(semitone, octave)
+
+}
+
+/// 36-key version of compress mode
+fn note_to_key_36_compress(note: i32, transpose: i32, input_min: i32, input_max: i32) -> String {
+    note_to_key_compress(note, transpose, input_min, input_max)
 }

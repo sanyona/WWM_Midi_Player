@@ -18,6 +18,7 @@ pub enum NoteMode {
     Python = 6,        // Exact 1:1 copy of Python main.py logic
     Wide = 7,          // Spread notes evenly across all 3 octaves (uses high/low more)
     Sharps = 8,        // 36-key mode: shifts notes to use more Shift/Ctrl modifiers
+    Compress = 9,  // Range compression - normalize input to 3-octave output
 }
 
 impl From<u8> for NoteMode {
@@ -32,6 +33,7 @@ impl From<u8> for NoteMode {
             6 => NoteMode::Python,
             7 => NoteMode::Wide,
             8 => NoteMode::Sharps,
+            9 => NoteMode::Compress, 
             _ => NoteMode::Closest,
         }
     }
@@ -69,6 +71,8 @@ pub struct MidiData {
     pub events: Vec<TimedEvent>,
     pub duration: f64,
     pub transpose: i32,
+    pub input_min: i32,  // NEW: minimum note in song
+    pub input_max: i32,  // NEW: maximum note in song
 }
 
 #[derive(Debug, Clone)]
@@ -372,10 +376,28 @@ pub fn load_midi(path: &str) -> Result<MidiData, String> {
     let transpose = detect_best_transpose(&events);
     println!("Detected transpose: {} semitones", transpose);
 
+    // After parsing events, calculate note range for compression mode
+    let (input_min, input_max) = if !events.is_empty() {
+        let notes: Vec<i32> = events.iter()
+            .filter(|e| matches!(e.event_type, EventType::NoteOn))
+            .map(|e| e.note as i32)
+            .collect();
+        
+        if !notes.is_empty() {
+            (*notes.iter().min().unwrap(), *notes.iter().max().unwrap())
+        } else {
+            (48, 83) // Default to output range
+        }
+    } else {
+        (48, 83)
+    };
+
     Ok(MidiData {
         events,
         duration,
         transpose,
+        input_min,   // NEW field
+        input_max,   // NEW field
     })
 }
 
@@ -861,6 +883,40 @@ fn note_to_key_36_sharps(note: i32, transpose: i32) -> String {
     semitone_to_key_36(semitone, octave)
 }
 
+
+/// Compress mode - normalize input range to 3-octave output range
+/// Analyzes the song's actual note range and maps it proportionally to C3-B5
+fn note_to_key_compress(note: i32, transpose: i32, input_min: i32, input_max: i32) -> String {
+    let target = note + transpose;
+    
+    // Output range: C3 (48) to B5 (83) = 36 semitones
+    const OUTPUT_MIN: i32 = 48;
+    const OUTPUT_MAX: i32 = 83;
+    const OUTPUT_RANGE: i32 = OUTPUT_MAX - OUTPUT_MIN;
+    
+    // Clamp input to prevent division issues
+    let input_range = (input_max - input_min).max(1);
+    
+    // Normalize: (note - input_min) / input_range
+    let normalized = ((target - input_min) as f32 / input_range as f32).clamp(0.0, 1.0);
+    // Map to output: output_min + normalized * output_range
+    let mapped = OUTPUT_MIN + (normalized * OUTPUT_RANGE as f32).round() as i32;
+    let clamped = mapped.clamp(OUTPUT_MIN, OUTPUT_MAX);
+    
+    // Get semitone and octave for 36-key mode
+    let semitone = ((clamped % 12) + 12) % 12;
+    let octave = get_octave_36(clamped);
+    
+    // Use 36-key mapping for full chromatic support
+    semitone_to_key_36(semitone, octave)
+
+}
+
+/// 36-key version of compress mode
+fn note_to_key_36_compress(note: i32, transpose: i32, input_min: i32, input_max: i32) -> String {
+    note_to_key_compress(note, transpose, input_min, input_max)
+}
+
 pub fn play_midi(
     midi_data: MidiData,
     is_playing: Arc<AtomicBool>,
@@ -1033,7 +1089,8 @@ pub fn play_midi(
                         NoteMode::Wide => note_to_key_36_wide(event.note as i32, total_transpose),
                         NoteMode::Sharps => {
                             note_to_key_36_sharps(event.note as i32, total_transpose)
-                        }
+                        },
+                        NoteMode::Compress => note_to_key_compress(event.note as i32, total_transpose, midi_data.input_min, midi_data.input_max),
                     }
                 }
                 KeyMode::Keys21 => {
@@ -1056,6 +1113,7 @@ pub fn play_midi(
                         NoteMode::Python => note_to_key_python(event.note as i32, total_transpose),
                         NoteMode::Wide => note_to_key_wide(event.note as i32, total_transpose),
                         NoteMode::Sharps => note_to_key(event.note as i32, total_transpose), // Falls back to Closest in 21-key
+                        NoteMode::Compress => note_to_key_compress(event.note as i32, total_transpose, midi_data.input_min, midi_data.input_max),
                     }
                 }
             };
