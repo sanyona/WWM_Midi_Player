@@ -501,7 +501,7 @@ wwm-overlay/
 └── ...
 ```
 
-## Building from Source 
+## 🔨 Building from Source 
 Install dependencies
 `npm install`
 
