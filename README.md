@@ -501,6 +501,19 @@ wwm-overlay/
 └── ...
 ```
 
+## Building from Source 
+Install dependencies
+`npm install`
+
+Run in development mode:\
+`npm run tauri dev`
+
+Run production .exe\
+`npm run tauri build`
+
+Check rust/clean build
+`cd src-tauri && cargo check`
+`cd src-tauri && cargo clean`
 ## 🧪 Testing
 
 - `npm run test` - run the Vitest suite once (global jest-dom helpers are preloaded via src/setupTests.js).
