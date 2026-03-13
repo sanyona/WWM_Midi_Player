@@ -502,7 +502,7 @@ wwm-overlay/
 ```
 
 ## 🔨 Building from Source 
-Install dependencies
+Install dependencies\
 `npm install`
 
 Run in development mode:\
@@ -511,8 +511,8 @@ Run in development mode:\
 Run production .exe\
 `npm run tauri build`
 
-Check rust/clean build
-`cd src-tauri && cargo check`
+Check rust/clean build\
+`cd src-tauri && cargo check`\
 `cd src-tauri && cargo clean`
 ## 🧪 Testing
 
