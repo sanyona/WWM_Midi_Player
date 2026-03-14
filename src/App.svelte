@@ -287,6 +287,7 @@
     { id: "Pentatonic", title: $t("noteMode.pentatonic"), short: "PEN", icon: "mdi:music", desc: $t("noteMode.pentatonicDesc") },
     { id: "Chromatic", title: $t("noteMode.chromatic"), short: "CHR", icon: "mdi:piano", desc: $t("noteMode.chromaticDesc") },
     { id: "Raw", title: $t("noteMode.raw"), short: "RAW", icon: "mdi:code-braces", desc: $t("noteMode.rawDesc") },
+    { id: "Compress", title: $t("noteMode.compress"), short: "CMP", icon: "mdi:code-braces", desc: $t("noteMode.compressDesc") },
   ];
 
   // Reactive: show RMD based on key mode

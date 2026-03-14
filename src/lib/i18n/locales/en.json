@@ -57,7 +57,9 @@
     "chromatic": "Chromatic",
     "chromaticDesc": "12 to 7 key mapping",
     "raw": "Raw",
-    "rawDesc": "1:1 direct, no processing"
+    "rawDesc": "1:1 direct, no processing",
+    "compress": "Compress",
+    "compressDesc": "Normalize to 3-octave"
   },
   "keyMode": {
     "title": "Key Mode",

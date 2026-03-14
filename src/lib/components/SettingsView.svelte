@@ -518,6 +518,7 @@
     { id: "Pentatonic", name: $t("noteMode.pentatonic"), description: $t("noteMode.pentatonicDesc") },
     { id: "Chromatic", name: $t("noteMode.chromatic"), description: $t("noteMode.chromaticDesc") },
     { id: "Raw", name: $t("noteMode.raw"), description: $t("noteMode.rawDesc") },
+    { id: "Compress", name: $t("noteMode.compress"), description: $t("noteMode.compressDesc") },
   ];
 
   // Reactive: show RMD based on key mode
